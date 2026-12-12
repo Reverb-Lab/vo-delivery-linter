@@ -1196,12 +1196,13 @@ input[type="range"].studio-range {
 }
 
 .invoice-paper {
+  position: relative;
   background: #ffffff;
   color: #111827;
   border-radius: 14px;
   border: 1px solid rgba(15, 23, 42, 0.14);
   box-shadow: 0 18px 42px rgba(15, 23, 42, 0.14);
-  padding: 24px 22px;
+  padding: 24px 22px 48px;
   font-size: 12px;
   line-height: 1.5;
   min-width: 0;
@@ -1342,6 +1343,47 @@ input[type="range"].studio-range {
   margin-top: 8px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* 右下「Reverb Lab」透かし ＆ ぼいログ案内（無料OSS境界） */
+.inv-watermark {
+  position: absolute;
+  right: 22px;
+  bottom: 14px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(100, 116, 139, 0.42);
+  user-select: none;
+  pointer-events: none;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.inv-voilog-upsell {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--glass-inset);
+  border: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.inv-voilog-link {
+  color: var(--accent-blue);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.inv-voilog-link:hover {
+  text-decoration: underline;
 }
 
 /* ── 免責事項・ぼいログ連携・次の一手 ── */
@@ -1860,6 +1902,15 @@ input[type="range"].studio-range {
     padding: 13px 11px;
   }
 
+  .invoice-paper {
+    padding-bottom: 38px;
+  }
+
+  .inv-watermark {
+    right: 12px;
+    bottom: 10px;
+  }
+
   .brand-title {
     font-size: 16.5px;
     overflow-wrap: anywhere;
@@ -1937,7 +1988,8 @@ input[type="range"].studio-range {
   .info-card-backdrop,
   .info-tip-popover,
   #step2-head,
-  .transfer-banner {
+  .transfer-banner,
+  .inv-voilog-upsell {
     display: none !important;
   }
 
@@ -1961,12 +2013,24 @@ input[type="range"].studio-range {
   }
 
   .invoice-paper {
+    position: relative !important;
     border: none !important;
     box-shadow: none !important;
-    padding: 0 !important;
+    padding: 2mm 4mm 16mm 4mm !important;
     margin: 0 !important;
     width: 100% !important;
+    min-height: 256mm !important;
+    box-sizing: border-box !important;
     font-size: 11.5pt !important;
+  }
+
+  .inv-watermark {
+    right: 4mm !important;
+    bottom: 2mm !important;
+    font-size: 11pt !important;
+    color: rgba(100, 116, 139, 0.42) !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 }
 

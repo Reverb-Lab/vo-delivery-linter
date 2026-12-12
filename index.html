@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- index.html — vo-delivery-linter（宅録納品チェッカー＆一括変換・請求書ビルダー）の画面本体。外部送信ゼロのブラウザ完結で音声検査・リネームZIP化・A4請求書出力を行う -->
+<!-- index.html — ぼいシメ（旧称 vo-delivery-linter / 宅録の納品＆請求書）の画面本体。外部送信ゼロのブラウザ完結で音声検査・リネームZIP化・A4請求書出力を行う -->
 <html lang="ja" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
-  <title>vo-delivery-linter | 宅録納品チェッカー＆一括変換・請求書ビルダー（完全無料・ローカル完結）</title>
+  <title>ぼいシメ | 宅録の納品＆請求書（完全無料・ローカル完結）</title>
   <meta name="description" content="複数音声の仕様（Hz/bit/Mono/音割れ）とMacのNFD濁点分解をブラウザ内で一括検査・変換してZIP化。そのまま源泉徴収・インボイス経過措置70%控除対応のA4請求書PDFまで外部送信ゼロで作れる無料OSSツール。" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/design-tokens.css" />
@@ -33,7 +33,7 @@
           </div>
           <div class="brand-titles">
             <div class="brand-title-row">
-              <h1 class="brand-title">vo-delivery-linter</h1>
+              <h1 class="brand-title">ぼいシメ</h1>
               <span class="brand-tag">納品＆請求書</span>
             </div>
           </div>
@@ -576,7 +576,12 @@
 
                     <div id="paper-bank-box" class="inv-bank-box"></div>
                     <div id="paper-notes-box" class="inv-notes-box"></div>
+                    <div class="inv-watermark" aria-label="Reverb Lab 透かし">Reverb Lab</div>
                   </article>
+                  <div class="inv-voilog-upsell" aria-label="透かしなし請求書のご案内">
+                    <span>無料版は右下に「Reverb Lab」の透かしが入ります</span>
+                    <a class="inv-voilog-link" href="https://voilog.reverb-lab.com" target="_blank" rel="noopener noreferrer">透かしなしはぼいログで ↗</a>
+                  </div>
                 </div>
               </div>
 
@@ -593,7 +598,7 @@
           <footer id="section-next-steps" class="next-strip next-steps-section" aria-label="次のステップ">
             <span class="next-strip-label">次のステップ（必要な方だけ）</span>
             <div class="next-strip-links">
-              <a class="next-chip" href="https://voilog.reverb-lab.com" target="_blank" rel="noopener noreferrer">ぼいログ <em>基本無料・推移記録は今後予定</em></a>
+              <a class="next-chip" href="https://voilog.reverb-lab.com" target="_blank" rel="noopener noreferrer">ぼいログ <em>透かしなし請求書・基本無料</em></a>
               <a class="next-chip" href="https://voifolio.reverb-lab.com" target="_blank" rel="noopener noreferrer">ぼいフォリオ <em>フリー ¥0〜</em></a>
               <a class="next-chip" href="https://voilab.reverb-lab.com" target="_blank" rel="noopener noreferrer">ぼいラボ <em>永年無料</em></a>
             </div>

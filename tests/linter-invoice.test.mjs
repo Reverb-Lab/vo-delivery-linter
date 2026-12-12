@@ -354,6 +354,13 @@ test("静的セキュリティ監査：innerHTML / outerHTML / eval の使用が
   }
 
   const html = fs.readFileSync(path.join(rootDir, "index.html"), "utf-8");
+  const css = fs.readFileSync(path.join(rootDir, "css/interactions.css"), "utf-8");
+  assert.ok(html.includes("ぼいシメ"), "日本語タイトル ぼいシメ がありません");
+  assert.ok(html.includes("inv-watermark"), "請求書透かし要素 .inv-watermark がありません");
+  assert.ok(html.includes("Reverb Lab"), "請求書透かしテキスト Reverb Lab がありません");
+  assert.ok(html.includes("透かしなしはぼいログで"), "ぼいログ案内リンク文言がありません");
+  assert.ok(css.includes(".inv-watermark"), "CSS に .inv-watermark がありません");
+  assert.ok(css.includes("print-color-adjust: exact"), "印刷時の透かし色保持指定がありません");
   assert.ok(html.includes("connect-src 'self'"), "CSP に connect-src 'self' がありません");
   assert.ok(!html.includes('href="/css/'), "先頭スラッシュ付きパスが残っています");
   assert.ok(!html.includes('src="/js/'), "先頭スラッシュ付きパスが残っています");
