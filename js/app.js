@@ -45,7 +45,7 @@ const TODAY_ISO = `${TODAY_YMD.slice(0, 4)}-${TODAY_YMD.slice(4, 6)}-${TODAY_YMD
 
 /** アプリ全体の状態管理オブジェクト */
 const state = {
-  viewMode: "both", // 'both' | 'step1' | 'step2'
+  viewMode: "step1", // 'step1'（初期表示） | 'step2' | 'both'
   targetSpecId: "48k_24_mono",
   files: [],        // inspectAudioFile結果 + { id, arrayBuffer }
   nextFileId: 1,
@@ -113,6 +113,8 @@ let targetSpecSegmentedCtrl = null;
 let taxRateSegmentedCtrl = null;
 let invoiceStatusSegmentedCtrl = null;
 
+let cachedDemoVoiceBuffer = null;
+
 /**
  * ページ読み込み完了時にテーマ・UI部品・Step1/2の全イベントを初期化する。
  */
@@ -131,8 +133,14 @@ function bootApp() {
   renderDisclaimers();
   renderStep2All();
 
-  // ?demo=1 がURLに付いている場合は、開いた直後にデモ納品5本＋請求書自動転記まで即展開する
   const qs = new URLSearchParams(window.location.search);
+  const reqView = qs.get("view");
+  if (reqView === "step2" || reqView === "both" || reqView === "step1") {
+    setViewMode(reqView);
+    viewSegmentedCtrl?.selectByValue(reqView, false);
+  }
+
+  // ?demo=1 がURLに付いている場合は、開いた直後に実声デモ5本＋請求書自動転記まで展開する
   if (qs.get("demo") === "1") {
     runDemoDelivery(false);
   }
@@ -238,7 +246,7 @@ function bindNavigationAndModes() {
         target.scrollIntoView({ behavior: "smooth", block: "start" });
       } else {
         document.getElementById("section-upload")?.scrollIntoView({ behavior: "smooth", block: "start" });
-        showToast("まず『デモ納品5本で3秒体験』か音声ドロップをお試しください");
+        showToast("まず『5本デモで試す』か音声ドロップをお試しください");
       }
     });
   });
@@ -353,6 +361,8 @@ function bindStep1Controls() {
 
   document.getElementById("btn-transfer-step2")?.addEventListener("click", () => {
     transferStep1ToStep2(true);
+    setViewMode("step2");
+    viewSegmentedCtrl?.selectByValue("step2", false);
     document.getElementById("section-invoice")?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 }
@@ -419,12 +429,27 @@ async function handleUploadedBatch(rawFiles) {
 }
 
 /**
- * 1クリック「デモ納品5本で3秒体験」を実行し、5パターンのテスト音声を一気に生成・検査・Step2へ連携する。
+ * 同梱の実声サンプル（./assets/demo-voice.mp3）を読み込み、5パターンの納品音声を生成・検査・Step2へ転記する。
+ * withRadar: スキャン演出とトーストを表示するか → 戻り値: Promise<void>
  */
-function runDemoDelivery(withRadar = true) {
+async function runDemoDelivery(withRadar = true) {
   stopPlayback();
-  const applyDemo = () => {
-    const demoFiles = generateDemoDeliveryFiles();
+  if (withRadar) {
+    toggleRadarScan(true, "実声5本デモを読み込んで一括スキャン中…");
+  }
+
+  try {
+    if (!cachedDemoVoiceBuffer) {
+      const res = await fetch("./assets/demo-voice.mp3");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const mp3Buf = await res.arrayBuffer();
+      const ctx = ensureAudioContext();
+      const decoded = await ctx.decodeAudioData(mp3Buf.slice(0));
+      const mono = new Float32Array(decoded.getChannelData(0));
+      cachedDemoVoiceBuffer = { sampleRate: decoded.sampleRate, channels: [mono] };
+    }
+
+    const demoFiles = generateDemoDeliveryFiles(cachedDemoVoiceBuffer);
     state.files = demoFiles.map((f) => {
       const item = inspectAudioFile({
         fileName: f.fileName,
@@ -438,21 +463,15 @@ function runDemoDelivery(withRadar = true) {
     });
 
     renderStep1All();
-    // デモ時は Step 2（請求書）にも即座に件名・本数・尺を連携し、Step1/Step2のつながりを一目で体験できるようにする
     transferStep1ToStep2(false);
     toggleRadarScan(false);
     if (withRadar) {
-      showToast("デモ納品5本（NFD・Stereo・32bit float過大・音割れ?・正常）を検査しました");
+      showToast("実声5本（NFD・Stereo・32bit float過大・音割れ?・正常）を検査しました");
     }
-  };
-
-  if (!withRadar) {
-    applyDemo();
-    return;
+  } catch {
+    toggleRadarScan(false);
+    showToast("実声デモの読込に失敗しました。ローカルサーバ経由で開くか音声ファイルをドロップしてください");
   }
-
-  toggleRadarScan(true, "デモ納品5本を合成して一括スキャン中…");
-  setTimeout(applyDemo, 220);
 }
 
 /**
@@ -531,6 +550,20 @@ function renderInspectList() {
   const targetSpec = DELIVERY_SPECS[state.targetSpecId];
   const levelLabelMap = { ok: "緑・合格", warn: "黄・要調整", danger: "赤・要修正" };
 
+  const shortIssueLabels = {
+    nfd_decomposed: "NFD濁点分解",
+    prohibited_chars: "禁則文字混入",
+    fullwidth_or_space: "全角・空白",
+    extension_variant: "拡張子ゆれ",
+    sample_rate_mismatch: "周波数違い",
+    channel_mismatch: "Stereo混入",
+    float_bit_depth: "32bit float",
+    bit_depth_mismatch: "bit深度違い",
+    clipping_detected: "音割れあり",
+    peak_hot: "ピーク高め",
+    compressed_audio: "圧縮音源"
+  };
+
   state.files.forEach((item, index) => {
     totalDuration += item.durationSec || 0;
     if (item.level === "ok") okCount += 1;
@@ -541,14 +574,35 @@ function renderInspectList() {
     row.className = "file-inspect-row tilt-card";
     row.dataset.level = item.level;
 
-    // 1列目：ファイル名 ＋ 問題バッジ
+    // 1列目：ファイル名 ＋ ⓘガラス詳細カード ＋ 短い問題ラベル
     const nameBlock = document.createElement("div");
     nameBlock.className = "file-name-block";
+
+    const nameRow = document.createElement("div");
+    nameRow.className = "section-title-wrap";
 
     const nameMain = document.createElement("div");
     nameMain.className = "file-name-main";
     nameMain.textContent = `${index + 1}. ${item.fileName}`;
-    nameBlock.appendChild(nameMain);
+
+    const rowTip = document.createElement("button");
+    rowTip.type = "button";
+    rowTip.className = "info-tip-btn";
+    rowTip.textContent = "ⓘ";
+    rowTip.setAttribute("aria-label", `${item.fileName}の詳細検査内容`);
+    rowTip.dataset.tipTag = levelLabelMap[item.level] || "検査詳細";
+    rowTip.dataset.tipTitle = item.fileName;
+    if (item.issues.length === 0) {
+      rowTip.dataset.tipBody = item.convertedInfo
+        ? `変換前の規格（${item.convertedInfo.fromCh}ch / ${(item.convertedInfo.fromRate / 1000).toFixed(1)}kHz / ${item.convertedInfo.fromBit}）から目標仕様へ変換済みです。`
+        : "音声スペック・ファイル名ともにそのまま納品できる合格状態です。";
+    } else {
+      rowTip.dataset.tipBody = "検出された問題点と直し方です。上の修正・変換ボタン1つでまとめて整えられます。";
+      rowTip.dataset.tipPoints = item.issues.map((iss) => iss.message).join("|");
+    }
+
+    nameRow.append(nameMain, rowTip);
+    nameBlock.appendChild(nameRow);
 
     const issuesWrap = document.createElement("div");
     issuesWrap.className = "file-issues-list";
@@ -556,15 +610,13 @@ function renderInspectList() {
     if (item.issues.length === 0) {
       const okBadge = document.createElement("span");
       okBadge.className = "issue-badge issue-badge--ok";
-      okBadge.textContent = item.convertedInfo
-        ? `変換完了（-1.0dBTP天井保護済）`
-        : "音声・ファイル名ともに納品基準をクリア";
+      okBadge.textContent = item.convertedInfo ? "変換済み (-1.0dBTP)" : "合格";
       issuesWrap.appendChild(okBadge);
     } else {
       item.issues.forEach((iss) => {
         const badge = document.createElement("span");
         badge.className = `issue-badge issue-badge--${iss.level}`;
-        badge.textContent = iss.message;
+        badge.textContent = shortIssueLabels[iss.code] || iss.message;
         issuesWrap.appendChild(badge);
       });
     }
@@ -623,14 +675,14 @@ function renderInspectList() {
     list.appendChild(row);
   });
 
-  setText("inspect-count-total", `${state.files.length}本 / 合計 ${formatDurationLabel(totalDuration)}`);
-  setText("inspect-count-ok", `緑・合格 ${okCount}`);
-  setText("inspect-count-warn", `黄・要調整 ${warnCount}`);
-  setText("inspect-count-danger", `赤・要修正 ${dangerCount}`);
+  setText("inspect-count-total", `${state.files.length}本 / ${formatDurationLabel(totalDuration)}`);
+  setText("inspect-count-ok", `緑 ${okCount}`);
+  setText("inspect-count-warn", `黄 ${warnCount}`);
+  setText("inspect-count-danger", `赤 ${dangerCount}`);
 }
 
 /**
- * 左列の「現場で喜ばれる推奨例」カードを描画し、クリックでリネームルールへ反映する。
+ * 左列の「推奨ルール」カードを描画し、クリックでリネーム規則へ反映する（スッキリ2行構成）。
  */
 function renderRecommendedPatterns() {
   const container = document.getElementById("recommended-patterns-list");
@@ -641,6 +693,7 @@ function renderRecommendedPatterns() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `template-example-card${state.renameRule.templateId === pat.id ? " is-selected" : ""}`;
+    btn.title = pat.why;
 
     const patLine = document.createElement("span");
     patLine.className = "template-pattern";
@@ -648,13 +701,9 @@ function renderRecommendedPatterns() {
 
     const sampleLine = document.createElement("span");
     sampleLine.className = "template-sample";
-    sampleLine.textContent = `例: ${pat.sample}`;
+    sampleLine.textContent = `${pat.label} — 例: ${pat.sample}`;
 
-    const whyLine = document.createElement("span");
-    whyLine.className = "template-why";
-    whyLine.textContent = `${pat.label} — ${pat.why}`;
-
-    btn.append(patLine, sampleLine, whyLine);
+    btn.append(patLine, sampleLine);
     btn.addEventListener("click", () => {
       state.renameRule.templateId = pat.id;
       renderRecommendedPatterns();
@@ -1106,8 +1155,7 @@ function renderExemptPlans() {
     const meta = document.createElement("div");
     meta.className = "plan-card-meta";
     meta.textContent =
-      `本体 ¥${plan.subtotalExclTax.toLocaleString("ja-JP")} / 税込 ¥${plan.totalInclTax.toLocaleString("ja-JP")} / ` +
-      `発注者実質負担(70%控除後) ¥${plan.buyerNetCostWith70.toLocaleString("ja-JP")}`;
+      `本体 ¥${plan.subtotalExclTax.toLocaleString("ja-JP")} ・ 発注者負担 ¥${plan.buyerNetCostWith70.toLocaleString("ja-JP")}`;
 
     const applyBtn = document.createElement("button");
     applyBtn.type = "button";

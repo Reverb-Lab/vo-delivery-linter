@@ -354,7 +354,34 @@ test("静的セキュリティ監査：innerHTML / outerHTML / eval の使用が
   }
 
   const html = fs.readFileSync(path.join(rootDir, "index.html"), "utf-8");
-  assert.ok(html.includes("connect-src 'none'"), "CSP に connect-src 'none' がありません");
+  assert.ok(html.includes("connect-src 'self'"), "CSP に connect-src 'self' がありません");
   assert.ok(!html.includes('href="/css/'), "先頭スラッシュ付きパスが残っています");
   assert.ok(!html.includes('src="/js/'), "先頭スラッシュ付きパスが残っています");
+});
+
+test("同梱の実声デモファイル assets/demo-voice.mp3 が存在し、実声バッファ渡しの5本生成と検査が通る", () => {
+  const rootDir = path.resolve(import.meta.dirname, "..");
+  const mp3Path = path.join(rootDir, "assets/demo-voice.mp3");
+  assert.ok(fs.existsSync(mp3Path), "assets/demo-voice.mp3 が見つかりません");
+  assert.ok(fs.statSync(mp3Path).size > 100_000, "demo-voice.mp3 のサイズが小さすぎます");
+
+  // 実声長（19秒分）に相当する配列で5文節切り出し＆5規格変換の動作を検証
+  const sr = 48000;
+  const mockVoice = new Float32Array(sr * 19);
+  for (let i = 0; i < mockVoice.length; i += 1) {
+    mockVoice[i] = 0.5 * Math.sin((2 * Math.PI * 165 * i) / sr);
+  }
+  const files = generateDemoDeliveryFiles({ sampleRate: sr, channels: [mockVoice] });
+  assert.equal(files.length, 5);
+  const inspected = files.map((f) => inspectAudioFile({
+    fileName: f.fileName,
+    sizeBytes: f.sizeBytes,
+    arrayBuffer: f.arrayBuffer,
+    targetSpecId: "48k_24_mono"
+  }));
+  assert.equal(inspected[0].nameLint.hasNfd, true);
+  assert.equal(inspected[1].numChannels, 2);
+  assert.equal(inspected[2].isFloat, true);
+  assert.ok(inspected[3].clipCount > 0);
+  assert.equal(inspected[4].level, "ok");
 });

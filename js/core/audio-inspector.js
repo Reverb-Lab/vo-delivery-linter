@@ -346,7 +346,67 @@ function encodeFloat32Wav(channels, sampleRate) {
 }
 
 /**
- * デモ用の短い声優セリフ風合成音をメモリ内で生成するヘルパー。
+ * デコード済みの実声配列から指定した秒数区間を抜き出し、必要なら別のサンプルレートへ変換（リサンプル）する。
+ * mono: 元の1ch波形(Float32Array), srcRate: 元のHz, startSec: 開始秒, endSec: 終了秒, dstRate: 目標Hz → 戻り値: Float32Array
+ */
+function sliceAndResampleMono(mono, srcRate, startSec, endSec, dstRate = srcRate) {
+  const sIdx = Math.max(0, Math.min(mono.length - 1, Math.round(startSec * srcRate)));
+  const eIdx = Math.max(sIdx + 1, Math.min(mono.length, Math.round(endSec * srcRate)));
+  const srcLen = eIdx - sIdx;
+
+  // 先頭と末尾に 25ms だけ滑らかなフェードを掛け、切り出し時のプチッという雑音を防ぐ
+  const fadeSamples = Math.min(Math.floor(srcLen * 0.15), Math.round(srcRate * 0.025));
+  const slice = new Float32Array(srcLen);
+  for (let i = 0; i < srcLen; i += 1) {
+    let env = 1;
+    if (fadeSamples > 0) {
+      if (i < fadeSamples) env = i / fadeSamples;
+      else if (srcLen - 1 - i < fadeSamples) env = (srcLen - 1 - i) / fadeSamples;
+    }
+    slice[i] = mono[sIdx + i] * env;
+  }
+
+  if (dstRate === srcRate) {
+    return slice;
+  }
+
+  // 線形補間リサンプル（デモ用の 48kHz -> 44.1kHz 再現）
+  const dstLen = Math.max(1, Math.round((srcLen * dstRate) / srcRate));
+  const out = new Float32Array(dstLen);
+  const ratio = srcRate / dstRate;
+  for (let i = 0; i < dstLen; i += 1) {
+    const pos = i * ratio;
+    const i0 = Math.floor(pos);
+    const i1 = Math.min(srcLen - 1, i0 + 1);
+    const frac = pos - i0;
+    out[i] = slice[i0] + (slice[i1] - slice[i0]) * frac;
+  }
+  return out;
+}
+
+/**
+ * 波形を目標最大ピークへ正規化（またはあえてクリップ超過）させる内部ヘルパー。
+ */
+function scalePeak(arr, targetPeak, hardClip = false) {
+  let pk = 0;
+  for (let i = 0; i < arr.length; i += 1) {
+    const a = Math.abs(arr[i]);
+    if (a > pk) pk = a;
+  }
+  const gain = pk > 1e-5 ? targetPeak / pk : 1;
+  const out = new Float32Array(arr.length);
+  for (let i = 0; i < arr.length; i += 1) {
+    let v = arr[i] * gain;
+    if (hardClip) {
+      v = Math.max(-1.0, Math.min(1.0, v));
+    }
+    out[i] = v;
+  }
+  return out;
+}
+
+/**
+ * デモ用の短い声優セリフ風合成音をメモリ内で生成するフォールバック用ヘルパー（Node単体テスト専用）。
  */
 function synthesizeDemoVoice(sampleRate, durationSec, baseFreq, gain, hardClip = false) {
   const len = Math.round(sampleRate * durationSec);
@@ -356,7 +416,6 @@ function synthesizeDemoVoice(sampleRate, durationSec, baseFreq, gain, hardClip =
   for (let i = 0; i < len; i += 1) {
     const t = i / sampleRate;
     const progress = i / len;
-    // 頭とお尻を滑らかにフェードし、喋っているような抑揚の山を作る
     const env = Math.min(1, t / 0.06) * Math.min(1, (durationSec - t) / 0.08) *
       (0.55 + 0.45 * Math.sin(progress * Math.PI * 5));
     const f0 = baseFreq + Math.sin(t * 7) * 14 + progress * 18;
@@ -376,34 +435,49 @@ function synthesizeDemoVoice(sampleRate, durationSec, baseFreq, gain, hardClip =
 }
 
 /**
- * 1クリック「デモ納品5本で3秒体験」用のテストWAVファイル群をブラウザ・Node内で合成生成する。
- * ①NFD濁点分解名 ボイス＿案件_が行テスト.wav
- * ②Stereo/44.1k混入 take02_ステレオ44100.wav
- * ③32bit float過大 take03_32bitfloat_過大.wav
- * ④音割れ+禁則文字 ? 混入 take04_音割れ?テスト.wav
- * ⑤正常 48k/24bit/Mono take05_正常収録.wav
- * 引数なし → 戻り値: Array<{ fileName, arrayBuffer, sizeBytes }>
+ * 1クリック「5本デモで3秒体験」用の納品WAVファイル群を生成する。
+ * realVoiceBuffer が渡された場合は同梱の立花律実声から5つの異なるフレーズを切り出して5パターンの納品ミスを再現する。
+ * realVoiceBuffer: 任意の { sampleRate, channels } → 戻り値: Array<{ fileName, arrayBuffer, sizeBytes }>
  */
-export function generateDemoDeliveryFiles() {
-  // ① NFD濁点分解（「か」+ 結合濁点 U+3099）＋全角アンダースコア混入
-  const v1 = synthesizeDemoVoice(48000, 1.8, 175, 0.65, false);
+export function generateDemoDeliveryFiles(realVoiceBuffer = null) {
+  let v1;
+  let v2L;
+  let v2R;
+  let v3;
+  let v4;
+  let v5;
+
+  if (realVoiceBuffer?.channels?.[0]?.length && realVoiceBuffer.sampleRate) {
+    const srcMono = realVoiceBuffer.channels[0];
+    const sr = realVoiceBuffer.sampleRate;
+    // narration-sample-1.mp3 の自然な5文節を切り出す
+    v1 = scalePeak(sliceAndResampleMono(srcMono, sr, 0.0, 4.15, 48000), 0.72, false);
+    v2L = scalePeak(sliceAndResampleMono(srcMono, sr, 5.2, 7.9, 44100), 0.68, false);
+    // Stereo を再現するため右チャンネルはわずかに遅らせた/音量差付きの擬似ステレオにする
+    v2R = new Float32Array(v2L.length);
+    for (let i = 0; i < v2L.length; i += 1) {
+      v2R[i] = (i >= 18 ? v2L[i - 18] : 0) * 0.94;
+    }
+    // 32bit float で 0dB を超えた（ピーク 1.32）実声
+    v3 = scalePeak(sliceAndResampleMono(srcMono, sr, 8.05, 10.55, 48000), 1.32, false);
+    // 過大入力でクリップ音割れした実声
+    v4 = scalePeak(sliceAndResampleMono(srcMono, sr, 11.9, 16.4, 48000), 1.45, true);
+    // 完全に納品基準を満たす正常な実声（48kHz / 24bit / Mono / -2.5dBTP付近）
+    v5 = scalePeak(sliceAndResampleMono(srcMono, sr, 17.3, 18.8, 48000), 0.75, false);
+  } else {
+    // Nodeテスト等の音声未デコード時フォールバック
+    v1 = synthesizeDemoVoice(48000, 1.8, 175, 0.65, false);
+    v2L = synthesizeDemoVoice(44100, 1.9, 192, 0.62, false);
+    v2R = synthesizeDemoVoice(44100, 1.9, 194, 0.58, false);
+    v3 = synthesizeDemoVoice(48000, 1.7, 168, 1.26, false);
+    v4 = synthesizeDemoVoice(48000, 1.8, 205, 1.05, true);
+    v5 = synthesizeDemoVoice(48000, 2.0, 182, 0.68, false);
+  }
+
   const buf1 = encodeWav([v1], 48000, 24);
-
-  // ② Stereo(2ch) / 44.1kHz / 16bit 混入
-  const v2L = synthesizeDemoVoice(44100, 1.9, 192, 0.62, false);
-  const v2R = synthesizeDemoVoice(44100, 1.9, 194, 0.58, false);
   const buf2 = encodeWav([v2L, v2R], 44100, 16);
-
-  // ③ 32bit float かつ 0dBFS超え（振幅 1.24 付近まで振り切った状態）
-  const v3 = synthesizeDemoVoice(48000, 1.7, 168, 1.26, false);
   const buf3 = encodeFloat32Wav([v3], 48000);
-
-  // ④ 音割れ（+/-1.0 クリップ）＋ Windows禁則文字「?」混入
-  const v4 = synthesizeDemoVoice(48000, 1.8, 205, 1.05, true);
   const buf4 = encodeWav([v4], 48000, 24);
-
-  // ⑤ 完全正常（48kHz / 24bit / Mono / -3.5dBTP前後 / 安全なNFC名前）
-  const v5 = synthesizeDemoVoice(48000, 2.0, 182, 0.68, false);
   const buf5 = encodeWav([v5], 48000, 24);
 
   return [

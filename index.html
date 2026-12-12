@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
   <title>vo-delivery-linter | 宅録納品チェッカー＆一括変換・請求書ビルダー（完全無料・ローカル完結）</title>
   <meta name="description" content="複数音声の仕様（Hz/bit/Mono/音割れ）とMacのNFD濁点分解をブラウザ内で一括検査・変換してZIP化。そのまま源泉徴収・インボイス経過措置70%控除対応のA4請求書PDFまで外部送信ゼロで作れる無料OSSツール。" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
@@ -32,16 +32,26 @@
             <span class="dot-green"></span>
           </div>
           <div class="brand-titles">
-            <div class="brand-kicker">Reverb Lab Open Source Studio</div>
-            <h1 class="brand-title">vo-delivery-linter — 宅録納品チェッカー＆一括変換・請求書ビルダー</h1>
-            <p class="brand-subtitle">WAV/音声仕様・NFD文字化けを一括検査し変換ZIP化 → そのまま源泉・インボイス対応A4請求書まで完結</p>
+            <div class="brand-title-row">
+              <h1 class="brand-title">vo-delivery-linter</h1>
+              <span class="brand-tag">納品＆請求書</span>
+            </div>
           </div>
         </div>
 
         <div class="topbar-actions">
-          <span class="privacy-pill" title="connect-src 'none' により音声も請求書情報も一切外部へ送信されません">
+          <span class="privacy-pill">
             <span class="privacy-dot" aria-hidden="true"></span>
-            外部送信ゼロ・ローカル完結
+            外部送信ゼロ
+            <button
+              type="button"
+              class="info-tip-btn"
+              aria-label="ローカル完結のしくみ"
+              data-tip-tag="プライバシー保護"
+              data-tip-title="音声も請求情報も端末から出しません"
+              data-tip-body="音声検査・WAV変換・ZIP圧縮・請求書PDF作成はすべてブラウザ内だけで動作します。CSP（connect-src 'self'）により外部通信は遮断済みです。"
+              data-tip-points="口座や住所のブラウザ保存はデフォルトOFF|ワンクリック全データ消去ボタンを常設|デモ音声ファイルのみ同一サイト内から読込"
+            >ⓘ</button>
           </span>
           <button id="btn-theme-switch" type="button" class="theme-switch" aria-label="ライト／ダークテーマを切り替える">
             <span id="theme-switch-orb" class="theme-switch-orb" aria-hidden="true">☀</span>
@@ -50,15 +60,14 @@
         </div>
       </header>
 
-      <!-- Step 1 / Step 2 表示切替（Spring Segmented） -->
+      <!-- Step 1 / Step 2 表示切替（初期表示は Step 1 に集中） -->
       <div class="view-mode-bar">
         <div id="view-mode-segmented" class="spring-segmented" role="group" aria-label="表示ステップの切り替え">
           <div class="spring-segmented-thumb" aria-hidden="true"></div>
-          <button type="button" data-value="both" class="is-selected">すべて (Step 1+2)</button>
-          <button type="button" data-value="step1">Step 1 検査・ZIP</button>
+          <button type="button" data-value="step1" class="is-selected">Step 1 検査・ZIP</button>
           <button type="button" data-value="step2">Step 2 請求書</button>
+          <button type="button" data-value="both">すべて表示</button>
         </div>
-        <span class="view-mode-caption">納品データの安全検査 → 変換＆リネームZIP → 請求書へ自動転記 → A4 PDF保存</span>
       </div>
 
       <!-- 2カラムワークスペース：左の浮遊ガラスドック ＋ 右のメインカード群 -->
@@ -72,7 +81,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
             <span>検査</span>
           </button>
-          <button type="button" class="dock-btn" data-target="section-rename" data-view="step1" title="推奨例見比べリネームとZIP出力">
+          <button type="button" class="dock-btn" data-target="section-rename" data-view="step1" title="見比べリネームとZIP出力">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M4 12h16M4 17h12"/></svg>
             <span>ZIP</span>
           </button>
@@ -80,22 +89,30 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h6M9 16h6"/></svg>
             <span>請求書</span>
           </button>
-          <button type="button" class="dock-btn" data-target="section-next-steps" data-view="both" title="次のステップ・ぼいログ連携">
+          <button type="button" class="dock-btn" data-target="section-next-steps" data-view="both" title="関連ツール">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-            <span>次へ</span>
+            <span>連携</span>
           </button>
         </nav>
 
         <div class="main-column">
           <!-- ==================== STEP 1 ==================== -->
           <div id="step1-workspace" class="workspace-section-group">
-            <!-- Step 1-A: アップロード ＆ デモ納品5本で3秒体験 -->
+            <!-- Step 1-A: アップロード ＆ 実声5本デモ -->
             <section id="section-upload" class="glass-card selection-anchor">
               <div class="section-head">
                 <div class="section-title-wrap">
                   <span class="section-step-badge">STEP 1</span>
-                  <h2 class="section-title">納品音声を一括検査・変換（または5本デモで3秒体験）</h2>
-                  <button type="button" class="info-tip-btn" data-tip="音声ファイルはパソコンやスマホのメモリの中だけで処理され、インターネットの外へ送られることは一切ありません。">ⓘ</button>
+                  <h2 class="section-title">納品チェック・変換</h2>
+                  <button
+                    type="button"
+                    class="info-tip-btn"
+                    aria-label="一括検査の上限と対応形式"
+                    data-tip-tag="STEP 1 ガイド"
+                    data-tip-title="規格ズレ・文字化けをドロップで発見"
+                    data-tip-body="クライアント指定のWAV形式（Hz・bit・Mono）との違いや、Mac特有の濁点文字化けをまとめて見つけて変換できます。"
+                    data-tip-points="安全上限：1本 50MB / 合計 200MB / 最大 50本|MP3等圧縮音源はHz・ch・音割れのみ検査しWAV変換可能|処理はすべてローカルメモリ内で完結"
+                  >ⓘ</button>
                 </div>
 
                 <div id="target-spec-segmented" class="spring-segmented" role="group" aria-label="目標の納品音声スペック">
@@ -111,21 +128,18 @@
                   <input id="audio-files-input" type="file" multiple accept="audio/*,.wav,.wave,.mp3,.m4a,.aac,.ogg,.flac" class="is-hidden" />
                   <div class="upload-pill-badge">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-                    <span>音声ファイルを複数ドロップ（WAV / MP3 / M4A）</span>
+                    <span>音声を複数ドロップ</span>
                   </div>
-                  <div class="upload-meta">
-                    上限ガード：1本 50MB ／ 合計 200MB ／ 最大 50本まで<br />
-                    ※MP3等圧縮音源は詳細bit深度非対応（Hz・ch・音割れのみ検査しWAV変換できます）
-                  </div>
+                  <div class="upload-meta">WAV / MP3 / M4A（最大50本）</div>
                 </div>
 
                 <div class="demo-launch-panel">
                   <div>
-                    <h3>手元に素材がなくても「デモ納品5本で3秒体験」</h3>
-                    <p>①NFD濁点分解名 ②Stereo/44.1k混入 ③32bit float過大 ④音割れ＋禁則文字「?」混入 ⑤正常48k/24bit/Mono の5本をブラウザ内で合成し、検査→一括変換→ZIP→請求書転記まで一気に体験できます。</p>
+                    <h3>実声5本デモで3秒体験</h3>
+                    <p>立花律の実声で文字化け・規格外の納品ミスを再現</p>
                   </div>
                   <button id="btn-demo-delivery" type="button" class="btn-magnetic btn-primary">
-                    ▶ デモ納品5本で3秒体験
+                    ▶ 5本デモで試す
                   </button>
                 </div>
               </div>
@@ -135,7 +149,7 @@
                 <div class="radar-ring" aria-hidden="true"></div>
                 <div>
                   <strong id="radar-status-text">納品データを検査しています…</strong>
-                  <p class="section-desc">WAVヘッダ・サンプルレート・bit深度・Mono/Stereo・True Peak音割れ・Mac NFD濁点分解を照合中</p>
+                  <p class="section-desc">音声スペックとNFD文字化けを照合中</p>
                 </div>
               </div>
             </section>
@@ -144,42 +158,66 @@
             <section id="section-inspect" class="glass-card is-hidden">
               <div class="section-head">
                 <div class="section-title-wrap">
-                  <span class="section-step-badge">STEP 1 検査</span>
-                  <h2 class="section-title">納品チェック結果（音声規格 × 文字化け・禁則文字）</h2>
-                  <button type="button" class="info-tip-btn" data-tip="Macで作った「が・ぱ」等の名前は、Windowsに送ると濁点だけ外れて文字化け（NFD分解）することがあります。赤警報が出たらボタン1つで安全なNFCに直せます。">ⓘ</button>
+                  <span class="section-step-badge">検査結果</span>
+                  <h2 class="section-title">音声規格 × ファイル名</h2>
+                  <button
+                    type="button"
+                    class="info-tip-btn"
+                    aria-label="NFD文字化けと検査項目の解説"
+                    data-tip-tag="納品事故の予防"
+                    data-tip-title="Macの「が・ぱ」がWindowsで化ける原因"
+                    data-tip-body="Macで保存した名前は濁点が分離（NFD分解）して保存されることがあり、Windows側で「か゛」のように文字化けします。各行の「ⓘ」で詳細を見られます。"
+                    data-tip-points="赤バッジ：提出前に修正必須（仕様違い・音割れ・文字化け）|一括変換ボタンでMono化＆-1.0dBTP安全天井へ自動整形|32bit floatはスタジオ環境で開けない事故が多いため24bit推奨"
+                  >ⓘ</button>
                 </div>
 
                 <div class="summary-counts">
-                  <span id="inspect-count-total" class="spec-pill">0本 / 合計 0:00</span>
-                  <span id="inspect-count-ok" class="signal-chip signal-chip--ok">緑・合格 0</span>
-                  <span id="inspect-count-warn" class="signal-chip signal-chip--warn">黄・要調整 0</span>
-                  <span id="inspect-count-danger" class="signal-chip signal-chip--danger">赤・要修正 0</span>
+                  <span id="inspect-count-total" class="spec-pill">0本 / 0:00</span>
+                  <span id="inspect-count-ok" class="signal-chip signal-chip--ok">緑 0</span>
+                  <span id="inspect-count-warn" class="signal-chip signal-chip--warn">黄 0</span>
+                  <span id="inspect-count-danger" class="signal-chip signal-chip--danger">赤 0</span>
                 </div>
               </div>
 
               <div class="delivery-summary-bar">
                 <div class="action-toolbar">
                   <button id="btn-fix-all-names" type="button" class="btn-magnetic btn-glass btn-sm">
-                    NFD濁点分解・禁則文字を一括NFC修正
+                    NFD・禁則文字を一括修正
                   </button>
                   <button id="btn-convert-all" type="button" class="btn-magnetic btn-primary btn-sm">
-                    仕様外を一括変換（Mono化＋-1.0dBTP安全天井）
+                    仕様外をWAV変換 (-1.0dBTP)
                   </button>
-                  <button type="button" class="info-tip-btn" data-tip="音量が0dBを超えた32bit float音声やステレオ音声を、声のバランスを保ったまま安全な上限(-1.0dBTP)に収めて指定のWAVへ変換します。">ⓘ</button>
+                  <button
+                    type="button"
+                    class="info-tip-btn"
+                    aria-label="一括変換の仕様"
+                    data-tip-tag="WAV変換"
+                    data-tip-title="バランスを保った安全変換"
+                    data-tip-body="Stereo混入のMono化、周波数リサンプル、0dB超えの32bit float安全正規化を指定スペックへ一括で揃えます。"
+                    data-tip-points="元のファイル配列から劣化の少ない3次補間リサンプル|ピークは -1.0 dBTP 未満の安全天井へ収めてクリップ防止"
+                  >ⓘ</button>
                 </div>
-                <button id="btn-clear-files" type="button" class="btn-magnetic btn-glass btn-sm">リストを空にする</button>
+                <button id="btn-clear-files" type="button" class="btn-magnetic btn-glass btn-sm">リストをクリア</button>
               </div>
 
               <div id="file-inspect-list" class="file-inspect-list"></div>
             </section>
 
-            <!-- Step 1-C: 推奨例 vs 自分の変換後 見比べリネーム ＆ ZIPダウンロード -->
+            <!-- Step 1-C: 見比べリネーム ＆ ZIPダウンロード -->
             <section id="section-rename" class="glass-card is-hidden">
               <div class="section-head">
                 <div class="section-title-wrap">
-                  <span class="section-step-badge">STEP 1 リネーム＆ZIP</span>
-                  <h2 class="section-title">推奨例と見比べて一括リネーム＆ZIP出力</h2>
-                  <button type="button" class="info-tip-btn" data-tip="制作スタッフは『誰のどの案件のファイルか』を一目で見分けたいもの。案件名・活動名・日付・連番を揃えるだけで継続案件につながる丁寧な納品になります。">ⓘ</button>
+                  <span class="section-step-badge">リネーム＆ZIP</span>
+                  <h2 class="section-title">規則選択 ＆ ZIP出力</h2>
+                  <button
+                    type="button"
+                    class="info-tip-btn"
+                    aria-label="リネームとUTF-8 ZIPの解説"
+                    data-tip-tag="納品マナー"
+                    data-tip-title="現場で喜ばれる整理と文字化けゼロZIP"
+                    data-tip-body="制作スタッフは『どの案件の誰の声か』を一目で見分けたいもの。案件名・活動名・日付・連番を揃えてUTF-8保護ZIPにまとめるだけで印象が大きく変わります。"
+                    data-tip-points="迷ったら一番上の『案件名_活動名_日付_連番』がおすすめ|UTF-8フラグ(0x0800)付きZIPなのでWindows/Mac間で文字化けなし"
+                  >ⓘ</button>
                 </div>
               </div>
 
@@ -189,37 +227,45 @@
                   <input id="inp-project-name" class="studio-input" type="text" value="新作ゲームPV" placeholder="例: 新作ゲームPV" />
                 </div>
                 <div class="field-group">
-                  <label class="field-label" for="inp-actor-name">活動名（名義）</label>
+                  <label class="field-label" for="inp-actor-name">活動名</label>
                   <input id="inp-actor-name" class="studio-input" type="text" value="立花律" placeholder="例: 立花律" />
                 </div>
                 <div class="field-group">
-                  <label class="field-label" for="inp-chara-name">キャラ名（セリフ連番用）</label>
+                  <label class="field-label" for="inp-chara-name">キャラ名</label>
                   <input id="inp-chara-name" class="studio-input" type="text" value="アリア" placeholder="例: アリア" />
                 </div>
                 <div class="field-group">
-                  <label class="field-label" for="inp-delivery-date">納品日（YYYYMMDD）</label>
+                  <label class="field-label" for="inp-delivery-date">納品日</label>
                   <input id="inp-delivery-date" class="studio-input" type="text" value="" placeholder="例: 20261212" />
                 </div>
                 <div class="field-group">
-                  <label class="field-label" for="inp-start-index">開始連番</label>
+                  <label class="field-label" for="inp-start-index">開始番号</label>
                   <input id="inp-start-index" class="studio-input" type="number" min="1" max="999" value="1" />
                 </div>
               </div>
 
               <div class="rename-compare-grid">
-                <!-- 左列：現場で喜ばれる推奨例 -->
+                <!-- 左列：推奨例 -->
                 <div class="compare-pane">
                   <h3 class="compare-pane-title">
-                    現場で喜ばれる推奨例（クリックで規則を適用）
-                    <button type="button" class="info-tip-btn" data-tip="どの規則を使えばいいか迷ったら、一番上の『案件名_活動名_日付_連番』を選べばほとんどの制作現場でそのまま喜ばれます。">ⓘ</button>
+                    推奨ルール（クリックで適用）
+                    <button
+                      type="button"
+                      class="info-tip-btn"
+                      aria-label="推奨ルール4種の使い分け"
+                      data-tip-tag="使い分け"
+                      data-tip-title="用途に応じた4パターン"
+                      data-tip-body="制作会社への納品・ボイスドラマのセリフ連番・確認用v1提出・独自指定の安全化をワンクリックで切り替えられます。"
+                      data-tip-points="王道：案件名_活動名_日付_連番|台本照合：キャラ名_001|確認用：案件名_活動名_v1"
+                    >ⓘ</button>
                   </h3>
                   <div id="recommended-patterns-list" class="rename-preview-list"></div>
                 </div>
 
-                <!-- 右列：自分の出力予定リスト -->
+                <!-- 右列：出力予定リスト -->
                 <div class="compare-pane">
                   <h3 class="compare-pane-title">
-                    あなたの出力予定リスト（変換・NFC保護済み）
+                    出力予定ファイル名
                     <span id="zip-spec-badge" class="signal-chip signal-chip--ok">48k / 24bit / Mono</span>
                   </h3>
                   <div id="rename-preview-list" class="rename-preview-list"></div>
@@ -229,38 +275,44 @@
               <div class="export-bar">
                 <div class="action-toolbar">
                   <button id="btn-download-zip" type="button" class="btn-magnetic btn-primary">
-                    ↓ 一括変換＆リネーム済み ZIP をダウンロード
+                    ↓ 変換済み ZIP を保存
                   </button>
-                  <button type="button" class="info-tip-btn" data-tip="UTF-8フラグ(0x0800)付きの標準ZIPをブラウザ内で組み立てるため、WindowsでもMacでも日本語ファイル名が文字化けせず解凍できます。">ⓘ</button>
                 </div>
 
                 <button id="btn-transfer-step2" type="button" class="btn-magnetic btn-glass">
-                  Step 2（請求書）へ件名・本数・尺を自動転記 →
+                  Step 2 請求書へ転記 →
                 </button>
               </div>
             </section>
           </div>
 
-          <!-- ==================== STEP 2 ==================== -->
-          <div id="step2-workspace" class="workspace-section-group">
+          <!-- ==================== STEP 2（初期は折りたたみ、Step 2選択か転記で即表示） ==================== -->
+          <div id="step2-workspace" class="workspace-section-group is-hidden">
             <section id="section-invoice" class="glass-card">
               <div id="step2-head" class="section-head">
                 <div class="section-title-wrap">
                   <span class="section-step-badge">STEP 2</span>
-                  <h2 class="section-title">そのまま請求書作成（税率・インボイス70%経過措置・源泉徴収）</h2>
-                  <button type="button" class="info-tip-btn" data-tip="Step 1でチェックした案件名・納品日・本数・合計尺をボタン1つで請求書へ転記し、源泉徴収と2026年10月〜の経過措置までまとめて計算できます。">ⓘ</button>
+                  <h2 class="section-title">請求書作成</h2>
+                  <button
+                    type="button"
+                    class="info-tip-btn"
+                    aria-label="請求書ビルダーの仕様"
+                    data-tip-tag="STEP 2 ガイド"
+                    data-tip-title="納品データを転記してA4 PDF化"
+                    data-tip-body="Step 1の本数・尺・件名を1クリックで転記し、源泉徴収とインボイス経過措置70%控除まで自動計算します。履歴保存や月間収益予測は含まず、この1通の作成に特化しています。"
+                    data-tip-points="A4印刷ボタンからそのままPDF保存が可能|発行元の個人情報保存はデフォルトOFF（同意時のみ）"
+                  >ⓘ</button>
                 </div>
-                <p class="section-desc">履歴保存や収益予測は行わず、この請求書の作成・A4 PDF印刷と1行コピーに絞っています</p>
               </div>
 
               <!-- Step 1 からの転記バナー -->
               <div class="transfer-banner">
                 <div>
-                  <strong id="transfer-status-title">Step 1 連携待機中（または下のフォームを直接入力できます）</strong>
-                  <div id="transfer-status-meta" class="section-desc">音声を読み込むと件名・納品日・本数・合計尺をボタン1つで明細へ反映できます。</div>
+                  <strong id="transfer-status-title">Step 1 未転記（直接入力も可）</strong>
+                  <div id="transfer-status-meta" class="section-desc"></div>
                 </div>
                 <button id="btn-transfer-banner" type="button" class="btn-magnetic btn-primary btn-sm">
-                  Step 1 の納品結果を自動転記
+                  Step 1 の結果を転記
                 </button>
               </div>
 
@@ -269,14 +321,14 @@
                 <div class="invoice-controls-col">
                   <!-- 1. 請求先・件名・明細 -->
                   <div class="sub-panel">
-                    <h3 class="sub-panel-title">1. 請求先・件名・納品明細</h3>
+                    <h3 class="sub-panel-title">1. 請求先・件名・明細</h3>
                     <div class="form-grid-2">
                       <div class="field-group">
-                        <label class="field-label" for="inv-client-name">請求先（クライアント名）</label>
+                        <label class="field-label" for="inv-client-name">請求先</label>
                         <input id="inv-client-name" class="studio-input" type="text" value="株式会社サンプル制作" placeholder="例: 株式会社〇〇" />
                       </div>
                       <div class="field-group">
-                        <label class="field-label" for="inv-number">請求書番号</label>
+                        <label class="field-label" for="inv-number">請求番号</label>
                         <input id="inv-number" class="studio-input" type="text" value="INV-20261212-01" />
                       </div>
                       <div class="field-group" style="grid-column: 1 / -1;">
@@ -299,19 +351,26 @@
 
                     <div id="invoice-items-list" class="invoice-items-list"></div>
                     <div class="action-toolbar">
-                      <button id="btn-add-item" type="button" class="btn-magnetic btn-glass btn-sm">＋ 明細行を追加</button>
+                      <button id="btn-add-item" type="button" class="btn-magnetic btn-glass btn-sm">＋ 明細を追加</button>
                     </div>
                   </div>
 
                   <!-- 2. 消費税・源泉徴収・税抜区分記載 -->
                   <div class="sub-panel">
                     <h3 class="sub-panel-title">
-                      2. 消費税・源泉徴収（所得税法204条）・税抜区分記載
-                      <button type="button" class="info-tip-btn" data-tip="報酬本体(税抜)と消費税を分けて書いておくと、免税事業者でも消費税分を除いた本体額だけで源泉徴収(10.21%)を計算でき、手取りが増えるルールがあります。">ⓘ</button>
+                      2. 消費税・源泉徴収
+                      <button
+                        type="button"
+                        class="info-tip-btn"
+                        aria-label="源泉徴収と税抜区分記載の解説"
+                        data-tip-tag="手取りを守る知識"
+                        data-tip-title="報酬本体(税抜)基準での源泉計算"
+                        data-tip-body="報酬本体と消費税額を請求書上で明確に分けて書くことで、免税事業者でも消費税を除いた本体額だけに10.21%（100万円超部分は20.42%）を掛けて計算でき、手取りを守れます。"
+                        data-tip-points="法人クライアントからの依頼＝原則ON|個人からの依頼＝源泉徴収義務なしのためOFFが一般的"
+                      >ⓘ</button>
                     </h3>
 
                     <div class="field-group">
-                      <span class="field-label">消費税率の選択</span>
                       <div id="tax-rate-segmented" class="spring-segmented" role="group" aria-label="消費税率">
                         <div class="spring-segmented-thumb" aria-hidden="true"></div>
                         <button type="button" data-value="10" class="is-selected">10%（標準）</button>
@@ -322,56 +381,64 @@
 
                     <label class="toggle-switch">
                       <input id="chk-withholding" type="checkbox" checked />
-                      <span>源泉徴収あり（法人クライアント＝ON ／ 個人＝OFF）</span>
+                      <span>源泉徴収あり（法人案件）</span>
                     </label>
 
                     <label class="toggle-switch">
                       <input id="chk-separate-tax" type="checkbox" checked />
-                      <span>税抜区分記載で源泉を計算（本体額のみに 10.21%／100万円超 20.42%）</span>
+                      <span>税抜区分記載（本体のみ 10.21%）</span>
                     </label>
 
                     <div id="withholding-compare-box" class="withholding-compare-box"></div>
                   </div>
 
-                  <!-- 3. インボイス制度・令和8年度税制改正（70%控除）4案シミュレーター -->
+                  <!-- 3. インボイス・経過措置70%控除4案 -->
                   <div class="sub-panel">
-                    <h3 class="sub-panel-title">
-                      3. インボイス・経過措置70%控除シミュレーター
-                      <button type="button" class="info-tip-btn" data-tip="2026年10月1日〜2028年9月30日は、免税事業者からの請求で発注者が控除できる消費税が70%(実質負担+3%)になります。3割特例は2027〜2028年分の課税登録済み個人事業者向けの特例です。">ⓘ</button>
-                    </h3>
+                    <div class="section-title-wrap">
+                      <h3 class="sub-panel-title">3. インボイス・70%控除シミュレーション</h3>
+                      <button
+                        type="button"
+                        class="info-tip-btn"
+                        aria-label="令和8年度税制改正70%控除の解説"
+                        data-tip-tag="2026年10月〜改正"
+                        data-tip-title="経過措置70%控除（実質負担+3%）"
+                        data-tip-body="2026年10月1日〜2028年9月30日は、免税事業者への支払いで発注者が控除できる消費税が70%になります（旧80%より+1%・全額比で実質+3%）。4案を比較して合意額を選べます。"
+                        data-tip-points="一方的な値下げ強要は独禁法・下請法上問題となるおそれ|必ず取引先との合意のもとで調整してください"
+                      >ⓘ</button>
+                      <button
+                        type="button"
+                        class="info-tip-btn info-tip-pill"
+                        aria-label="個人事業者の3割特例について"
+                        data-tip-tag="課税登録の参考"
+                        data-tip-title="個人事業者の「3割特例」（2027〜2028年分）"
+                        data-tip-body="免税事業者から課税事業者（適格請求書発行事業者）になった個人事業者は、2027〜2028年分に限り売上税額の3割だけを納める特例があります。免税とどちらが納得感があるか比較時の目安にご活用ください。"
+                      >ⓘ 3割特例</button>
+                    </div>
 
                     <div id="invoice-status-segmented" class="spring-segmented" role="group" aria-label="インボイス登録区分">
                       <div class="spring-segmented-thumb" aria-hidden="true"></div>
-                      <button type="button" data-value="exempt" class="is-selected">免税事業者（未登録）</button>
-                      <button type="button" data-value="qualified">適格事業者（課税・T番号）</button>
+                      <button type="button" data-value="exempt" class="is-selected">免税事業者</button>
+                      <button type="button" data-value="qualified">適格（T番号あり）</button>
                     </div>
 
                     <!-- 免税事業者向け：4案比較パネル -->
                     <div id="exempt-panel" style="display:flex; flex-direction:column; gap:10px;">
-                      <p class="section-desc">
-                        令和8年度税制改正（<strong>2026年10月1日〜2028年9月30日＝仕入税額控除70%・発注者実質負担増+3%相当</strong>）での比較4案。
-                        <button type="button" class="info-tip-btn info-tip-pill" data-tip="個人事業者がインボイス登録した場合の『3割特例（2027〜2028年分・売上税額の3割納税）』と見比べながら、どの請求形が双方に納得感があるか確認できます。">ⓘ 3割特例</button>
-                      </p>
-
                       <div class="field-group">
-                        <label class="field-label" for="inp-target-takehome">④ 逆算用の目標手取り額（円）</label>
+                        <label class="field-label" for="inp-target-takehome">④ 逆算用の目標手取り（円）</label>
                         <input id="inp-target-takehome" class="studio-input" type="number" min="0" step="100" value="10000" />
                       </div>
 
                       <div id="exempt-plans-grid" class="plans-grid"></div>
                       <div class="action-toolbar">
-                        <span id="active-adjustment-label" class="spec-pill">現在の価格調整：0%（そのまま）</span>
-                        <button id="btn-reset-adjustment" type="button" class="btn-magnetic btn-glass btn-sm">調整を0%に戻す</button>
+                        <span id="active-adjustment-label" class="spec-pill">価格調整：0%</span>
+                        <button id="btn-reset-adjustment" type="button" class="btn-magnetic btn-glass btn-sm">0%へ戻す</button>
                       </div>
                     </div>
 
                     <!-- 課税（適格請求書発行事業者）向けパネル -->
                     <div id="qualified-panel" class="is-hidden" style="display:flex; flex-direction:column; gap:10px;">
                       <div class="field-group">
-                        <label class="field-label" for="inv-t-number">
-                          適格請求書登録番号（T + 半角数字13桁）
-                          <button type="button" class="info-tip-btn info-tip-pill" data-tip="個人事業者のインボイス納税では2027〜2028年分の『3割特例（売上にかかる消費税の30%を納税する簡便特例）』が設けられています。">ⓘ 3割特例</button>
-                        </label>
+                        <label class="field-label" for="inv-t-number">登録番号（T + 13桁）</label>
                         <div style="display:flex; gap:8px; align-items:center;">
                           <input id="inv-t-number" class="studio-input" type="text" placeholder="例: T1234567890123" maxlength="18" />
                           <span id="t-number-status" class="signal-chip signal-chip--warn">未入力</span>
@@ -380,7 +447,7 @@
                     </div>
 
                     <div>
-                      <div class="field-label" style="margin-bottom:6px;">請求書 必須6項目チェック（プレビュー連動）</div>
+                      <div class="field-label" style="margin-bottom:6px;">記載必須6項目</div>
                       <div id="req6-checklist" class="req6-grid"></div>
                     </div>
                   </div>
@@ -388,52 +455,61 @@
                   <!-- 4. 発行元（個人情報・保存デフォルトOFF） -->
                   <div class="sub-panel">
                     <div class="section-head" style="margin-bottom:2px;">
-                      <h3 class="sub-panel-title">4. 発行元・振込先（保存デフォルトOFF）</h3>
+                      <h3 class="sub-panel-title">4. 発行元・振込先</h3>
                       <button id="btn-wipe-all-data" type="button" class="btn-magnetic btn-danger-outline btn-sm">
-                        全データ完全消去
+                        全データ消去
                       </button>
                     </div>
 
                     <label class="toggle-switch">
                       <input id="chk-save-profile" type="checkbox" />
-                      <span>発行元情報（氏名・住所・口座・T番号）をこのブラウザに保持する（デフォルトOFF）</span>
+                      <span>このブラウザに保存する（初期OFF）</span>
                     </label>
 
                     <div class="form-grid-2">
                       <div class="field-group">
-                        <label class="field-label" for="inv-issuer-name">請求元（氏名・活動名・屋号）</label>
+                        <label class="field-label" for="inv-issuer-name">請求元名義</label>
                         <input id="inv-issuer-name" class="studio-input" type="text" value="立花 律（サンプル）" placeholder="本名または屋号" />
                       </div>
                       <div class="field-group">
-                        <label class="field-label" for="inv-issuer-contact">連絡先（メール・電話）</label>
+                        <label class="field-label" for="inv-issuer-contact">連絡先</label>
                         <input id="inv-issuer-contact" class="studio-input" type="text" value="" placeholder="例: voice@example.com" />
                       </div>
                       <div class="field-group" style="grid-column: 1 / -1;">
-                        <label class="field-label" for="inv-issuer-address">発行元住所</label>
+                        <label class="field-label" for="inv-issuer-address">住所</label>
                         <input id="inv-issuer-address" class="studio-input" type="text" value="" placeholder="例: 東京都〇〇区…" />
                       </div>
                       <div class="field-group" style="grid-column: 1 / -1;">
-                        <label class="field-label" for="inv-bank-info">お振込先口座（銀行・支店・種別・口座番号・名義）</label>
+                        <label class="field-label" for="inv-bank-info">お振込先口座</label>
                         <textarea id="inv-bank-info" class="studio-textarea" placeholder="例: 〇〇銀行 〇〇支店 普通 1234567 タチバナ リツ"></textarea>
                       </div>
                       <div class="field-group" style="grid-column: 1 / -1;">
-                        <label class="field-label" for="inv-notes">備考欄（任意）</label>
+                        <label class="field-label" for="inv-notes">備考（任意）</label>
                         <textarea id="inv-notes" class="studio-textarea">振込手数料はご負担をお願いいたします。報酬本体と消費税額を区分記載しております。</textarea>
                       </div>
                     </div>
                   </div>
 
-                  <!-- 5. ぼいログ連携1行サマリーコピー ＆ 法務免責 -->
+                  <!-- 5. ぼいログ連携1行サマリーコピー -->
                   <div class="sub-panel">
-                    <h3 class="sub-panel-title">5. ぼいログ連携サマリー（個人情報自動除外）</h3>
-                    <p class="section-desc">氏名・住所・振込先口座・T番号を除いた1行サマリーだけをコピーできます。日々の案件スケジュール・練習日記・契約書フォームは <strong>ぼいログ</strong> で記録できます（毎月の推移・月間収益予測機能は今後ぼいログ本体へ追加予定）。</p>
+                    <div class="section-title-wrap">
+                      <h3 class="sub-panel-title">5. ぼいログ連携サマリー</h3>
+                      <button
+                        type="button"
+                        class="info-tip-btn"
+                        aria-label="ぼいログ連携サマリーの内容"
+                        data-tip-tag="個人情報ガード"
+                        data-tip-title="個人情報を自動除外した1行メモ"
+                        data-tip-body="氏名・住所・口座番号・T番号を除いた「納品日・件名・本数・尺・手取り額」だけをコピーします。日々の案件や練習管理はぼいログへ（収益推移記録・予測機能は今後対応予定）。"
+                      >ⓘ</button>
+                    </div>
                     <div id="voilog-summary-preview" class="spec-pill" style="white-space:normal; overflow-wrap:anywhere;"></div>
                     <div class="action-toolbar">
                       <button id="btn-copy-voilog" type="button" class="btn-magnetic btn-primary btn-sm">
-                        ぼいログ連携用1行サマリーをコピー
+                        1行サマリーをコピー
                       </button>
                       <a class="btn-magnetic btn-glass btn-sm" style="text-decoration:none;" href="https://voilog.reverb-lab.com" target="_blank" rel="noopener noreferrer">
-                        ぼいログを開く ↗
+                        ぼいログ ↗
                       </a>
                     </div>
                   </div>
@@ -442,9 +518,9 @@
                 <!-- 右列：A4日本式請求書ライブプレビュー＆PDF印刷 -->
                 <div class="invoice-preview-col">
                   <div class="sub-panel invoice-print-toolbar" style="flex-direction:row; justify-content:space-between; align-items:center; flex-wrap:wrap;">
-                    <span class="sub-panel-title">A4日本式請求書 プレビュー</span>
+                    <span class="sub-panel-title">A4 請求書プレビュー</span>
                     <button id="btn-print-invoice" type="button" class="btn-magnetic btn-primary btn-sm">
-                      A4 PDF印刷・保存を開く
+                      A4 PDF印刷・保存
                     </button>
                   </div>
 
@@ -504,36 +580,24 @@
                 </div>
               </div>
 
-              <!-- 免責事項（税理士法・下請法/独禁法） -->
-              <div class="disclaimer-box disclaimer-footer-card" style="margin-top:16px;">
-                <div><strong>【免責・法令上の注意】</strong></div>
-                <div id="disclaimer-tax-text"></div>
-                <div id="disclaimer-subcontract-text"></div>
-              </div>
+              <!-- 免責事項（デフォルト折りたたみで画面スッキリ・いつでも閲覧可能） -->
+              <details class="disclaimer-box disclaimer-footer-card" style="margin-top:16px;">
+                <summary style="cursor:pointer; font-weight:700;">免責・法令上の注意（税理士法・下請法等）を見る</summary>
+                <div id="disclaimer-tax-text" style="margin-top:8px;"></div>
+                <div id="disclaimer-subcontract-text" style="margin-top:6px;"></div>
+              </details>
             </section>
           </div>
 
-          <!-- 次のステップ（FACTS.md準拠・ぼいログへの静かな導線ほか） -->
-          <section id="section-next-steps" class="glass-card next-steps-section">
-            <div class="section-title-wrap">
-              <h2 class="section-title">次のステップ（必要な方だけ）</h2>
+          <!-- 控えめな関連ツール案内（FACTS.md 準拠） -->
+          <footer id="section-next-steps" class="next-strip next-steps-section" aria-label="次のステップ">
+            <span class="next-strip-label">次のステップ（必要な方だけ）</span>
+            <div class="next-strip-links">
+              <a class="next-chip" href="https://voilog.reverb-lab.com" target="_blank" rel="noopener noreferrer">ぼいログ <em>基本無料・推移記録は今後予定</em></a>
+              <a class="next-chip" href="https://voifolio.reverb-lab.com" target="_blank" rel="noopener noreferrer">ぼいフォリオ <em>フリー ¥0〜</em></a>
+              <a class="next-chip" href="https://voilab.reverb-lab.com" target="_blank" rel="noopener noreferrer">ぼいラボ <em>永年無料</em></a>
             </div>
-            <p class="section-desc" style="margin-top:4px;">今回の納品チェックと請求書作成はこのツールだけで完結します。日々の活動や案件スケジュール管理は <strong>ぼいログ</strong> へ。</p>
-            <div class="next-steps-grid">
-              <a class="next-link-card" href="https://voilog.reverb-lab.com" target="_blank" rel="noopener noreferrer">
-                <strong>ぼいログ（VoiLog）</strong>
-                <span>声優専用ToDo・練習日記・案件カレンダー・AI無断学習禁止契約フォーム（基本無料／収益推移記録は今後対応予定）</span>
-              </a>
-              <a class="next-link-card" href="https://voifolio.reverb-lab.com" target="_blank" rel="noopener noreferrer">
-                <strong>ぼいフォリオ（VoiFolio）</strong>
-                <span>実績やボイスサンプルを「声の名刺」や9:16 PDFにして10分でまとめる（フリー ¥0〜）</span>
-              </a>
-              <a class="next-link-card" href="https://voilab.reverb-lab.com" target="_blank" rel="noopener noreferrer">
-                <strong>ぼいラボ（VoiLab）</strong>
-                <span>毎日の台本練習や声優仲間との相談ができる「あなたのいい声研究所」（永年無料）</span>
-              </a>
-            </div>
-          </section>
+          </footer>
         </div>
       </div>
     </div>
