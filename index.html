@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- index.html — ぼいシメ（旧称 vo-delivery-linter / 宅録の納品＆請求書）の画面本体。外部送信ゼロのブラウザ完結で音声検査・リネームZIP化・A4請求書出力を行う -->
+<!-- index.html — ぼいシメ（旧称 vo-delivery-linter / 宅録の納品＆請求書）の画面本体。録音データや音声は外部送信されないので安心して使えます。ブラウザ完結で音声検査・リネームZIP化・A4請求書出力を行う -->
 <html lang="ja" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none';" />
   <title>ぼいシメ | 宅録の納品＆請求書（完全無料・ローカル完結）</title>
-  <meta name="description" content="複数音声の仕様（Hz/bit/Mono/音割れ）とMacのNFD濁点分解をブラウザ内で一括検査・変換してZIP化。そのまま源泉徴収・インボイス経過措置70%控除対応のA4請求書PDFまで外部送信ゼロで作れる無料OSSツール。" />
+  <meta name="description" content="複数音声の仕様（Hz/bit/Mono/音割れ）とMacのNFD濁点分解をブラウザ内で一括検査・変換してZIP化。そのまま源泉徴収・インボイス経過措置70%控除対応のA4請求書PDFまでブラウザ内で作れる無料OSSツール。録音データや音声は外部送信されないので安心して使えます。" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/design-tokens.css" />
   <link rel="stylesheet" href="css/interactions.css" />
@@ -42,15 +42,15 @@
         <div class="topbar-actions">
           <span class="privacy-pill">
             <span class="privacy-dot" aria-hidden="true"></span>
-            外部送信ゼロ
+            <span class="privacy-pill-text">録音データや音声は外部送信されないので安心して使えます。</span>
             <button
               type="button"
               class="info-tip-btn"
               aria-label="ローカル完結のしくみ"
               data-tip-tag="プライバシー保護"
               data-tip-title="音声も請求情報も端末から出しません"
-              data-tip-body="音声検査・WAV変換・ZIP圧縮・請求書PDF作成はすべてブラウザ内だけで動作します。CSP（connect-src 'self'）により外部通信は遮断済みです。"
-              data-tip-points="口座や住所のブラウザ保存はデフォルトOFF|ワンクリック全データ消去ボタンを常設|デモ音声ファイルのみ同一サイト内から読込"
+              data-tip-body="録音データや音声は外部送信されないので安心して使えます。音声検査・WAV変換・ZIP圧縮・請求書PDF作成はすべてブラウザ内だけで動作し、CSPで許可するのは訪問者数計測用の Cloudflare Web Analytics（Cookieレス・匿名統計）のみです。"
+              data-tip-points="口座や住所のブラウザ保存はデフォルトOFF|ワンクリック全データ消去ボタンを常設|デモ音声ファイルのみ同一サイト内から読込|訪問者数の計測にはCookieレスの匿名統計のみ利用"
             >ⓘ</button>
           </span>
           <button id="btn-theme-switch" type="button" class="theme-switch" aria-label="ライト／ダークテーマを切り替える">

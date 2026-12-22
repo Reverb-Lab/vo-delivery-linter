@@ -424,7 +424,7 @@ async function handleUploadedBatch(rawFiles) {
   toggleRadarScan(false);
   renderStep1All();
   if (newItems.length > 0) {
-    showToast(`${newItems.length}本の検査が完了しました（外部送信ゼロ）`);
+    showToast(`${newItems.length}本の検査が完了しました。録音データや音声は外部送信されないので安心して使えます。`);
   }
 }
 
